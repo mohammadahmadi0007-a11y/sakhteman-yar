@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ساختمون یار - مدیریت هوشمند ساختمان</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" />
+  <style>
+    * { font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: #f1f5f9; overscroll-behavior-y: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .chat-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      background: #f8fafc;
+      height: 100dvh;
+    }
+    .chat-overlay.hidden { display: none !important; }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+  <!-- Container Mobile-First -->
+  <div id="app" class="mx-auto max-w-md min-h-screen bg-slate-50 shadow-xl flex flex-col relative pb-20">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-3 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-teal-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-4h6v4M9 9h.01M15 9h.01M9 13h.01M15 13h.01"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm font-extrabold text-slate-900 truncate">ساختمون یار</h1>
+          <p id="header-role-subtitle" class="text-[11px] font-medium text-teal-600 truncate">حالت مدیر ساختمان</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Bell / Announcements Button -->
+        <button onclick="openAnnouncementsModal()" class="relative w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 transition shrink-0" title="صندوق پیام و اعلانات">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+          </svg>
+          <span id="ann-badge" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white"></span>
+        </button>
+
+        <!-- Role Toggle Button -->
+        <button onclick="toggleRole()" id="role-toggle-btn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition shadow-sm shrink-0 bg-teal-50 text-teal-700 border border-teal-200">
+          <span class="w-2 h-2 rounded-full bg-teal-500"></span>
+          <span id="role-toggle-text">مدیر</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-3 space-y-3 overflow-y-auto">
+
+      <!-- TAB: DASHBOARD -->
+      <section id="tab-dashboard" class="space-y-3">
+        <!-- Balance Card -->
+        <div class="bg-gradient-to-br from-teal-600 to-emerald-700 rounded-3xl p-4 text-white shadow-md">
+          <div class="flex items-center justify-between mb-2">
+            <span id="dash-building-name" class="text-xs font-medium text-teal-100">برج مسکونی یاس</span>
+            <span class="text-[11px] bg-white/15 px-2.5 py-0.5 rounded-full backdrop-blur">موجودی زنده</span>
+          </div>
+          <div class="flex items-baseline gap-1.5 mb-3">
+            <span id="dash-balance" class="text-2xl font-black tracking-tight">0</span>
+            <span class="text-xs text-teal-100">تومان</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="bg-white/10 rounded-2xl p-2.5">
+              <div class="text-teal-100 text-[10px] mb-0.5">کل دریافتی (۱۲ ماه)</div>
+              <div id="dash-income" class="font-bold">0 تومان</div>
+            </div>
+            <div class="bg-white/10 rounded-2xl p-2.5">
+              <div class="text-teal-100 text-[10px] mb-0.5">کل هزینه‌ها</div>
+              <div id="dash-expenses" class="font-bold">0 تومان</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Admin Alert Banners -->
+        <div id="admin-pending-banner" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 font-bold" id="pending-count-badge">0</div>
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-amber-900">فیش‌های در انتظار تأیید</p>
+              <p class="text-[11px] text-amber-700 truncate">برای بررسی و تأیید کلیک کنید</p>
+            </div>
+          </div>
+          <button onclick="openPendingReceiptsModal()" class="px-3 py-1.5 rounded-xl bg-amber-500 text-white text-xs font-bold shrink-0">بررسی</button>
+        </div>
+
+        <div id="admin-unread-banner" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-3 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 font-bold" id="unread-total-badge">0</div>
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-rose-900">پیام‌های خصوصی جدید</p>
+              <p class="text-[11px] text-rose-700 truncate">برخی واحدها پیام خوانده‌نشده دارند</p>
+            </div>
+          </div>
+          <button onclick="switchTab('units')" class="px-3 py-1.5 rounded-xl bg-rose-500 text-white text-xs font-bold shrink-0">مشاهده</button>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="grid grid-cols-3 gap-2">
+          <div class="bg-white rounded-2xl p-3 border border-slate-200/70 text-center">
+            <div class="text-[10px] text-slate-500 mb-0.5">تعداد واحدها</div>
+            <div id="dash-unit-count" class="text-base font-black text-slate-800">0</div>
+          </div>
+          <div class="bg-white rounded-2xl p-3 border border-slate-200/70 text-center">
+            <div class="text-[10px] text-slate-500 mb-0.5">شارژ ماهانه</div>
+            <div id="dash-monthly-charge" class="text-xs font-black text-slate-800 mt-1">0</div>
+          </div>
+          <div class="bg-white rounded-2xl p-3 border border-slate-200/70 text-center">
+            <div class="text-[10px] text-slate-500 mb-0.5">واحدهای بدهکار</div>
+            <div id="dash-debtor-count" class="text-base font-black text-rose-600">0</div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="openAnnouncementsModal()" class="bg-white border border-slate-200 rounded-2xl p-3 flex items-center gap-2.5 text-right hover:bg-slate-50 transition">
+            <span class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
+            </span>
+            <div>
+              <div class="text-xs font-bold text-slate-800">صندوق اعلانات</div>
+              <div class="text-[10px] text-slate-500">پیام و عکس عمومی</div>
+            </div>
+          </button>
+
+          <button id="dash-secondary-action" onclick="handleSecondaryDashAction()" class="bg-white border border-slate-200 rounded-2xl p-3 flex items-center gap-2.5 text-right hover:bg-slate-50 transition">
+            <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            </span>
+            <div>
+              <div id="dash-sec-title" class="text-xs font-bold text-slate-800">ثبت هزینه جدید</div>
+              <div id="dash-sec-sub" class="text-[10px] text-slate-500">کسر از صندوق</div>
+            </div>
+          </button>
+        </div>
+
+        <!-- Preview Units in Dashboard -->
+        <div class="pt-1">
+          <div class="flex items-center justify-between mb-2 px-1">
+            <h2 class="text-xs font-extrabold text-slate-700">وضعیت واحدها</h2>
+            <button onclick="switchTab('units')" class="text-[11px] font-bold text-teal-600">مشاهده همه</button>
+          </div>
+          <div id="dash-units-preview" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- TAB: UNITS -->
+      <section id="tab-units" class="hidden space-y-3">
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <input id="unit-search" oninput="renderUnits()" type="text" placeholder="جستجوی نام یا شماره واحد..." class="w-full bg-white border border-slate-200 rounded-2xl py-2.5 pr-9 pl-3 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            <svg class="w-4 h-4 text-slate-400 absolute right-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/></svg>
+          </div>
+          <button id="add-unit-btn" onclick="openAddUnitModal()" class="px-3 py-2.5 rounded-2xl bg-teal-600 text-white text-xs font-bold shrink-0 shadow-sm">+ واحد</button>
+        </div>
+
+        <div id="units-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- TAB: EXPENSES -->
+      <section id="tab-expenses" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-slate-800">هزینه‌های ساختمان</h2>
+          <button id="add-expense-btn" onclick="openExpenseModal()" class="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold shadow-sm">+ ثبت هزینه</button>
+        </div>
+        <div id="expenses-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- TAB: SETTINGS -->
+      <section id="tab-settings" class="hidden space-y-3">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
+          <h2 class="text-sm font-extrabold text-slate-800">تنظیمات ساختمان</h2>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">نام ساختمان</label>
+            <input id="setting-building-name" type="text" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">مبلغ شارژ ماهانه (تومان)</label>
+            <input id="setting-monthly-charge" type="number" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <button onclick="saveBuildingSettings()" class="w-full py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold">ذخیره تنظیمات</button>
+        </div>
+
+        <!-- Admin Transfer & Rotation -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
+          <h2 class="text-sm font-extrabold text-slate-800">مدیریت و انتقال چرخشی</h2>
+          <div class="bg-teal-50 border border-teal-200 rounded-xl p-2.5 text-xs flex items-center justify-between">
+            <span class="text-teal-800 font-medium">مدیر فعلی:</span>
+            <span id="current-admin-label" class="font-extrabold text-teal-900">واحد ۱</span>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">دوره چرخش مدیریت</label>
+            <select id="setting-rotation-period" onchange="saveRotationPeriod()" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white">
+              <option value="سالیانه (۱۲ ماهه)">سالیانه (۱۲ ماهه)</option>
+              <option value="۶ ماهه">۶ ماهه</option>
+              <option value="دستی">دستی</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">انتقال مدیریت به واحد دیگر</label>
+            <div class="flex gap-2">
+              <select id="transfer-unit-select" class="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white"></select>
+              <button onclick="openTransferConfirmModal()" class="px-3 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold shrink-0">انتقال</button>
+            </div>
+          </div>
+          <div class="pt-1">
+            <h3 class="text-[11px] font-bold text-slate-500 mb-1.5">تاریخچه مدیران ساختمان</h3>
+            <div id="admin-history-list" class="space-y-1.5"></div>
+          </div>
+        </div>
+
+        <!-- Demo Resident Switcher & Invite -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
+          <h2 class="text-sm font-extrabold text-slate-800">لینک دعوت و تست ساکنین</h2>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">واحد فعال در حالت ساکن (برای تست)</label>
+            <select id="demo-resident-select" onchange="changeDemoResidentUnit(this.value)" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white"></select>
+          </div>
+          <button onclick="copyInviteLink()" class="w-full py-2.5 rounded-xl bg-slate-800 text-white text-xs font-bold">کپی لینک دعوت ساختمان</button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="fixed bottom-0 left-0 right-0 z-30 mx-auto max-w-md bg-white border-t border-slate-200 grid grid-cols-4 px-2 py-1.5">
+      <button onclick="switchTab('dashboard')" id="nav-dashboard" class="flex flex-col items-center gap-0.5 py-1 text-teal-600 font-bold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+        <span class="text-[10px]">داشبورد</span>
+      </button>
+      <button onclick="switchTab('units')" id="nav-units" class="relative flex flex-col items-center gap-0.5 py-1 text-slate-500">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        <span class="text-[10px]">واحدها</span>
+        <span id="nav-units-dot" class="hidden absolute top-1 right-6 w-2 h-2 rounded-full bg-rose-500"></span>
+      </button>
+      <button onclick="switchTab('expenses')" id="nav-expenses" class="flex flex-col items-center gap-0.5 py-1 text-slate-500">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"/></svg>
+        <span class="text-[10px]">هزینه‌ها</span>
+      </button>
+      <button onclick="switchTab('settings')" id="nav-settings" class="flex flex-col items-center gap-0.5 py-1 text-slate-500">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span class="text-[10px]">تنظیمات</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- FULLSCREEN: ANNOUNCEMENTS & MESSAGES -->
+  <div id="announcements-modal" class="chat-overlay hidden">
+    <div class="bg-white border-b border-slate-200 px-3 py-3 flex items-center justify-between shrink-0">
+      <div>
+        <h3 class="text-sm font-extrabold text-slate-900">صندوق پیام و اعلانات</h3>
+        <p class="text-[10px] text-slate-500">عمومی • قابل مشاهده برای تمام واحدها</p>
+      </div>
+      <button onclick="closeAnnouncementsModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">بازگشت</button>
+    </div>
+
+    <div id="announcements-list" class="flex-1 overflow-y-auto p-3 space-y-2.5"></div>
+
+    <div class="bg-white border-t border-slate-200 p-2.5 shrink-0 space-y-2">
+      <div id="ann-preview-wrap" class="hidden flex items-center gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200">
+        <img id="ann-preview-img" src="" class="w-12 h-12 rounded-lg object-cover" />
+        <span class="text-[11px] text-slate-600 flex-1">تصویر پیوست شد</span>
+        <button onclick="clearAnnImage()" class="text-xs font-bold text-rose-600 px-2 py-1">حذف</button>
+      </div>
+      <div class="flex items-center gap-2">
+        <label class="px-2.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-[11px] font-bold cursor-pointer shrink-0">
+          انتخاب عکس
+          <input id="ann-image-input" type="file" accept="image/*" class="hidden" onchange="handleAnnImageSelect(event)" />
+        </label>
+        <input id="ann-text-input" type="text" placeholder="پیام یا گزارش خرابی بنویسید..." class="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        <button id="ann-submit-btn" onclick="submitAnnouncement()" class="px-3.5 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold shrink-0">ارسال</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN: PRIVATE CHAT WITH ADMIN -->
+  <div id="private-chat-modal" class="chat-overlay hidden">
+    <div class="bg-white border-b border-slate-200 px-3 py-3 flex items-center justify-between shrink-0">
+      <div>
+        <h3 class="text-sm font-extrabold text-slate-900">گفتگوی خصوصی با مدیر</h3>
+        <p id="private-chat-subtitle" class="text-[10px] text-slate-500">مخفی از سایر واحدها</p>
+      </div>
+      <button onclick="closePrivateChat()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">بازگشت</button>
+    </div>
+
+    <div id="private-chat-messages" class="flex-1 overflow-y-auto p-3 space-y-2.5"></div>
+
+    <div class="bg-white border-t border-slate-200 p-2.5 shrink-0 space-y-2">
+      <div id="chat-preview-wrap" class="hidden flex items-center gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200">
+        <img id="chat-preview-img" src="" class="w-12 h-12 rounded-lg object-cover" />
+        <span class="text-[11px] text-slate-600 flex-1">تصویر پیوست شد</span>
+        <button onclick="clearChatImage()" class="text-xs font-bold text-rose-600 px-2 py-1">حذف</button>
+      </div>
+      <div class="flex items-center gap-2">
+        <label class="px-2.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-[11px] font-bold cursor-pointer shrink-0">
+          انتخاب عکس
+          <input id="chat-image-input" type="file" accept="image/*" class="hidden" onchange="handleChatImageSelect(event)" />
+        </label>
+        <input id="chat-text-input" type="text" placeholder="پیام خصوصی خود را بنویسید..." class="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        <button onclick="sendPrivateMessage()" class="px-3.5 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold shrink-0">ارسال</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: 12-MONTH HISTORY -->
+  <div id="history-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-end justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl max-h-[88dvh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-900">تاریخچه یک‌ساله پرداخت</h3>
+          <p id="history-unit-title" class="text-[11px] text-slate-500"></p>
+        </div>
+        <button onclick="closeModal('history-modal')" class="px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold">بستن</button>
+      </div>
+      <div class="p-3 overflow-y-auto flex-1 space-y-2.5">
+        <div id="history-summary" class="grid grid-cols-3 gap-2 text-center"></div>
+        <div id="history-months-list" class="space-y-2"></div>
+      </div>
+      <div class="p-3 border-t border-slate-200 shrink-0">
+        <button onclick="copyDebtReminder()" class="w-full py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold">کپی متن یادآوری معوقات</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: RECEIPT UPLOAD -->
+  <div id="receipt-upload-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-slate-900">ارسال فیش واریزی</h3>
+        <button onclick="closeModal('receipt-upload-modal')" class="text-xs font-bold text-slate-500">بستن</button>
+      </div>
+      <p id="receipt-upload-unit-label" class="text-xs text-slate-600"></p>
+
+      <label class="block w-full py-3 rounded-2xl border-2 border-dashed border-teal-300 bg-teal-50 text-teal-700 text-center text-xs font-bold cursor-pointer">
+        انتخاب عکس
+        <input id="receipt-file-input" type="file" accept="image/*" class="hidden" onchange="handleReceiptImageSelect(event)" />
+      </label>
+
+      <div id="receipt-preview-wrap" class="hidden relative">
+        <img id="receipt-preview-img" src="" class="w-full max-h-52 object-contain rounded-2xl border border-slate-200 bg-slate-50" />
+        <button onclick="clearReceiptImage()" class="absolute top-2 left-2 bg-rose-600 text-white text-[10px] font-bold px-2 py-1 rounded-lg">حذف</button>
+      </div>
+
+      <button onclick="submitReceipt()" class="w-full py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold">ارسال فیش برای مدیر</button>
+    </div>
+  </div>
+
+  <!-- MODAL: PENDING RECEIPTS (ADMIN) -->
+  <div id="pending-receipts-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-end justify-center">
+    <div class="bg-white w-full max-w-md rounded-t-3xl max-h-[85dvh] flex flex-col">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-slate-900">فیش‌های در انتظار تأیید</h3>
+        <button onclick="closeModal('pending-receipts-modal')" class="px-3 py-1 rounded-xl bg-slate-100 text-xs font-bold">بستن</button>
+      </div>
+      <div id="pending-receipts-list" class="p-3 overflow-y-auto space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD EXPENSE -->
+  <div id="expense-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold">ثبت هزینه جدید</h3>
+        <button onclick="closeModal('expense-modal')" class="text-xs font-bold text-slate-500">بستن</button>
+      </div>
+      <input id="exp-title" type="text" placeholder="عنوان هزینه (مثلا سرویس آسانسور)" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs" />
+      <input id="exp-amount" type="number" placeholder="مبلغ به تومان" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs" />
+      <button onclick="submitExpense()" class="w-full py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold">ثبت هزینه</button>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD UNIT -->
+  <div id="add-unit-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold">افزودن واحد جدید</h3>
+        <button onclick="closeModal('add-unit-modal')" class="text-xs font-bold text-slate-500">بستن</button>
+      </div>
+      <input id="new-unit-name" type="text" placeholder="مثلا: واحد ۷ - طبقه ۴ (اکبری)" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs" />
+      <button onclick="submitNewUnit()" class="w-full py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold">ثبت واحد</button>
+    </div>
+  </div>
+
+  <!-- MODAL: ADMIN TRANSFER CONFIRM -->
+  <div id="transfer-confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-4 space-y-3">
+      <h3 class="text-sm font-extrabold text-amber-700">تأیید انتقال مدیریت</h3>
+      <p id="transfer-confirm-text" class="text-xs text-slate-600 leading-6"></p>
+      <div class="flex gap-2">
+        <button onclick="closeModal('transfer-confirm-modal')" class="flex-1 py-2 rounded-xl bg-slate-100 text-xs font-bold">انصراف</button>
+        <button onclick="confirmAdminTransfer()" class="flex-1 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold">تأیید و انتقال</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIGHTBOX -->
+  <div id="lightbox-modal" onclick="closeModal('lightbox-modal')" class="hidden fixed inset-0 z-[70] bg-black/90 flex items-center justify-center p-3">
+    <img id="lightbox-img" src="" class="max-w-full max-h-full rounded-xl object-contain" />
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[80] bg-slate-900 text-white px-4 py-2 rounded-full text-xs font-bold shadow-lg whitespace-nowrap"></div>
+
+  <script>
+    const MONTHS = [
+      'دی ۱۴۰۴', 'بهمن ۱۴۰۴', 'اسفند ۱۴۰۴',
+      'فروردین ۱۴۰۵', 'اردیبهشت ۱۴۰۵', 'خرداد ۱۴۰۵',
+      'تیر ۱۴۰۵', 'مرداد ۱۴۰۵', 'شهریور ۱۴۰۵',
+      'مهر ۱۴۰۵', 'آبان ۱۴۰۵', 'آذر ۱۴۰۵'
+    ];
+    const STORAGE_KEY = 'sakhteman_yar_v3';
+
+    let state = null;
+    let currentRole = 'resident';
+    let currentResidentUnitId = 4;
+    let activeTab = 'dashboard';
+    let activeHistoryUnitId = null;
+    let activeReceiptUnitId = null;
+    let activeChatUnitId = null;
+    let editingAnnId = null;
+
+    let tempAnnImg = null;
+    let tempChatImg = null;
+    let tempReceiptImg = null;
+
+    function defaultState() {
+      const makeHistory = (unpaidIndices = []) => MONTHS.map((m, idx) => ({
+        month: m,
+        status: unpaidIndices.includes(idx) ? 'unpaid' : 'paid',
+        receipt: null
+      }));
+
+      return {
+        buildingName: 'برج مسکونی یاس',
+        monthlyCharge: 500000,
+        currentAdminUnitId: 1,
+        rotationPeriod: 'سالیانه (۱۲ ماهه)',
+        adminHistory: [
+          { unitName: 'واحد ۱ - طبقه اول (احمدی)', period: '۱۴۰۴ - تاکنون' }
+        ],
+        units: [
+          { id: 1, number: 1, name: 'واحد ۱ - طبقه اول (احمدی)', history: makeHistory([]), privateMessages: [] },
+          { id: 2, number: 2, name: 'واحد ۲ - طبقه اول (رضایی)', history: makeHistory([]), privateMessages: [] },
+          { id: 3, number: 3, name: 'واحد ۳ - طبقه دوم (کریمی)', history: makeHistory([9, 10, 11]), privateMessages: [] },
+          { id: 4, number: 4, name: 'واحد ۴ - طبقه دوم (جعفری)', history: makeHistory([11]), privateMessages: [
+            { id: 101, sender: 'resident', text: 'سلام مدیر، امکانش هست درباره شارژ صحبت کنیم؟', image: null, time: '۱۰:۱۵', readByAdmin: false }
+          ]},
+          { id: 5, number: 5, name: 'واحد ۵ - طبقه سوم (حسینی)', history: makeHistory([10, 11]), privateMessages: [] },
+          { id: 6, number: 6, name: 'واحد ۶ - طبقه سوم (موسوی)', history: makeHistory([]), privateMessages: [] }
+        ],
+        expenses: [
+          { id: 1, title: 'سرویس دوره‌ای آسانسور', amount: 1800000, date: '۱۴۰۵/۰۹/۱۰' },
+          { id: 2, title: 'قبض برق مشاعات', amount: 950000, date: '۱۴۰۵/۰۹/۰۳' }
+        ],
+        announcements: [
+          { id: 1, senderRole: 'admin', senderName: 'مدیر ساختمان', text: 'سرویس آسانسور روز پنجشنبه ساعت ۱۰ تا ۱۲ انجام می‌شود.', image: null, time: 'امروز' },
+          { id: 2, senderRole: 'admin', senderName: 'مدیر ساختمان', text: 'لطفاً شارژ آذرماه را تا پایان هفته تسویه بفرمایید.', image: null, time: '۲ روز پیش' }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          state = JSON.parse(raw);
+          return;
+        }
+      } catch (e) {}
+      state = defaultState();
+      saveState();
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function formatMoney(n) {
+      return Number(n || 0).toLocaleString('fa-IR');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
+    function compressImage(file, callback) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 700;
+          let w = img.width, h = img.height;
+          if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          callback(canvas.toDataURL('image/jpeg', 0.72));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function getUnitUnreadCount(unit) {
+      if (!unit.privateMessages) return 0;
+      return unit.privateMessages.filter(m => m.sender !== 'admin' && !m.readByAdmin).length;
+    }
+
+    function getUnitPaidCount(unit) {
+      return unit.history.filter(h => h.status === 'paid').length;
+    }
+
+    function getUnitOverallStatus(unit) {
+      if (unit.history.some(h => h.status === 'pending')) return 'pending';
+      if (unit.history.some(h => h.status === 'unpaid')) return 'unpaid';
+      return 'paid';
+    }
+
+    function toggleRole() {
+      currentRole = currentRole === 'admin' ? 'resident' : 'admin';
+      renderAll();
+      showToast(currentRole === 'admin' ? 'وارد حالت مدیر شدید' : 'وارد حالت ساکن شدید');
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      ['dashboard', 'units', 'expenses', 'settings'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        const nav = document.getElementById('nav-' + t);
+        if (t === tab) {
+          nav.classList.add('text-teal-600', 'font-bold');
+          nav.classList.remove('text-slate-500');
+        } else {
+          nav.classList.remove('text-teal-600', 'font-bold');
+          nav.classList.add('text-slate-500');
+        }
+      });
+      renderAll();
+    }
+
+    function buildUnitCardHTML(unit) {
+      const isAdmin = currentRole === 'admin';
+      const isMyUnit = unit.id === currentResidentUnitId;
+      const paidCount = getUnitPaidCount(unit);
+      const status = getUnitOverallStatus(unit);
+      const unreadCount = isAdmin ? getUnitUnreadCount(unit) : 0;
+
+      let badgeHTML = '';
+      if (status === 'paid') {
+        badgeHTML = `<span class="whitespace-nowrap shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">پرداخت شده</span>`;
+      } else if (status === 'pending') {
+        badgeHTML = `<span class="whitespace-nowrap shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700">در انتظار تأیید</span>`;
+      } else {
+        badgeHTML = `<span class="whitespace-nowrap shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">بدهکار</span>`;
+      }
+
+      const showHistoryBtn = isAdmin || isMyUnit;
+      const showReceiptBtn = !isAdmin && isMyUnit && status !== 'paid';
+      const showChatBtn = isAdmin || isMyUnit;
+
+      return `
+        <div class="bg-white rounded-2xl p-3 border ${unreadCount > 0 ? 'border-rose-300 ring-1 ring-rose-200' : 'border-slate-200/80'} shadow-xs space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 font-black text-sm flex items-center justify-center shrink-0">
+                ${unit.number.toLocaleString('fa-IR')}
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-slate-800 truncate">${unit.name}</div>
+                <div class="text-[11px] text-slate-500">تسویه: ${paidCount.toLocaleString('fa-IR')} از ۱۲ ماه</div>
+              </div>
+            </div>
+            ${badgeHTML}
+          </div>
+
+          ${(showHistoryBtn || showReceiptBtn || showChatBtn) ? `
+            <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100">
+              ${showHistoryBtn ? `
+                <button onclick="openHistoryModal(${unit.id})" class="flex-1 min-w-[90px] py-1.5 px-2 rounded-xl bg-slate-100 text-slate-700 text-[11px] font-bold">
+                  تاریخچه یک‌ساله
+                </button>
+              ` : ''}
+
+              ${showReceiptBtn ? `
+                <button onclick="openReceiptUploadModal(${unit.id})" class="flex-1 min-w-[85px] py-1.5 px-2 rounded-xl bg-teal-600 text-white text-[11px] font-bold">
+                  ارسال فیش
+                </button>
+              ` : ''}
+
+              ${showChatBtn ? `
+                <button onclick="openPrivateChat(${unit.id})" class="relative flex-1 min-w-[85px] py-1.5 px-2 rounded-xl bg-sky-50 text-sky-700 border border-sky-200 text-[11px] font-bold">
+                  ${isAdmin ? 'گفتگو' : 'گفتگو با مدیر'}
+                  ${unreadCount > 0 ? `
+                    <span class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow">
+                      ${unreadCount}
+                    </span>
+                  ` : ''}
+                </button>
+              ` : ''}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      const isAdmin = currentRole === 'admin';
+      const myUnit = state.units.find(u => u.id === currentResidentUnitId) || state.units[0];
+
+      const btn = document.getElementById('role-toggle-btn');
+      const txt = document.getElementById('role-toggle-text');
+      const sub = document.getElementById('header-role-subtitle');
+      if (isAdmin) {
+        btn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition shadow-sm shrink-0 bg-teal-50 text-teal-700 border border-teal-200';
+        txt.textContent = 'مدیر';
+        sub.textContent = 'حالت مدیر ساختمان';
+      } else {
+        btn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition shadow-sm shrink-0 bg-amber-50 text-amber-700 border border-amber-200';
+        txt.textContent = 'ساکن';
+        sub.textContent = `حالت ساکن - واحد ${myUnit ? myUnit.number.toLocaleString('fa-IR') : ''}`;
+      }
+
+      let totalIncome = 0;
+      let debtorCount = 0;
+      let pendingCount = 0;
+      let totalUnread = 0;
+
+      state.units.forEach(u => {
+        totalIncome += getUnitPaidCount(u) * state.monthlyCharge;
+        if (getUnitOverallStatus(u) === 'unpaid') debtorCount++;
+        u.history.forEach(h => { if (h.status === 'pending') pendingCount++; });
+        totalUnread += getUnitUnreadCount(u);
+      });
+
+      const totalExpenses = state.expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const balance = totalIncome - totalExpenses;
+
+      document.getElementById('dash-building-name').textContent = state.buildingName;
+      document.getElementById('dash-balance').textContent = formatMoney(balance);
+      document.getElementById('dash-income').textContent = `${formatMoney(totalIncome)} تومان`;
+      document.getElementById('dash-expenses').textContent = `${formatMoney(totalExpenses)} تومان`;
+      document.getElementById('dash-unit-count').textContent = state.units.length.toLocaleString('fa-IR');
+      document.getElementById('dash-monthly-charge').textContent = formatMoney(state.monthlyCharge);
+      document.getElementById('dash-debtor-count').textContent = debtorCount.toLocaleString('fa-IR');
+
+      const pBanner = document.getElementById('admin-pending-banner');
+      pBanner.classList.toggle('hidden', !isAdmin || pendingCount === 0);
+      document.getElementById('pending-count-badge').textContent = pendingCount;
+
+      const uBanner = document.getElementById('admin-unread-banner');
+      uBanner.classList.toggle('hidden', !isAdmin || totalUnread === 0);
+      document.getElementById('unread-total-badge').textContent = totalUnread;
+
+      document.getElementById('nav-units-dot').classList.toggle('hidden', !isAdmin || totalUnread === 0);
+
+      document.getElementById('dash-sec-title').textContent = isAdmin ? 'ثبت هزینه جدید' : 'گفتگو با مدیر';
+      document.getElementById('dash-sec-sub').textContent = isAdmin ? 'کسر از صندوق' : 'پیام خصوصی مستقیم';
+
+      document.getElementById('add-unit-btn').classList.toggle('hidden', !isAdmin);
+      document.getElementById('add-expense-btn').classList.toggle('hidden', !isAdmin);
+
+      renderUnits();
+      renderExpenses();
+      renderSettings();
+    }
+
+    function renderUnits() {
+      const q = (document.getElementById('unit-search').value || '').trim().toLowerCase();
+      const filtered = state.units.filter(u => u.name.toLowerCase().includes(q) || String(u.number).includes(q));
+      const html = filtered.map(buildUnitCardHTML).join('') || `<p class="text-center text-xs text-slate-400 py-8">واحدی پیدا نشد.</p>`;
+      document.getElementById('units-list').innerHTML = html;
+      document.getElementById('dash-units-preview').innerHTML = state.units.slice(0, 4).map(buildUnitCardHTML).join('');
+    }
+
+    function renderExpenses() {
+      const isAdmin = currentRole === 'admin';
+      const el = document.getElementById('expenses-list');
+      if (!state.expenses.length) {
+        el.innerHTML = `<p class="text-center text-xs text-slate-400 py-8">هنوز هزینه‌ای ثبت نشده است.</p>`;
+        return;
+      }
+      el.innerHTML = state.expenses.map(exp => `
+        <div class="bg-white rounded-2xl p-3 border border-slate-200 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-bold text-slate-800">${exp.title}</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">${exp.date}</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-xs font-black text-rose-600">${formatMoney(exp.amount)} تومان</span>
+            ${isAdmin ? `<button onclick="deleteExpense(${exp.id})" class="text-[10px] font-bold text-slate-400 hover:text-rose-600 px-1.5 py-1">حذف</button>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderSettings() {
+      document.getElementById('setting-building-name').value = state.buildingName;
+      document.getElementById('setting-monthly-charge').value = state.monthlyCharge;
+      document.getElementById('setting-rotation-period').value = state.rotationPeriod;
+
+      const curAdmin = state.units.find(u => u.id === state.currentAdminUnitId);
+      document.getElementById('current-admin-label').textContent = curAdmin ? curAdmin.name : '-';
+
+      document.getElementById('transfer-unit-select').innerHTML = state.units
+        .filter(u => u.id !== state.currentAdminUnitId)
+        .map(u => `<option value="${u.id}">${u.name}</option>`).join('');
+
+      document.getElementById('demo-resident-select').innerHTML = state.units
+        .map(u => `<option value="${u.id}" ${u.id === currentResidentUnitId ? 'selected' : ''}>${u.name}</option>`).join('');
+
+      document.getElementById('admin-history-list').innerHTML = state.adminHistory
+        .map(h => `<div class="bg-slate-50 rounded-xl px-3 py-2 text-[11px] flex justify-between border border-slate-100"><span class="font-bold text-slate-700">${h.unitName}</span><span class="text-slate-500">${h.period}</span></div>`).join('');
+    }
+
+    function handleSecondaryDashAction() {
+      if (currentRole === 'admin') openExpenseModal();
+      else openPrivateChat(currentResidentUnitId);
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function openLightbox(src) {
+      document.getElementById('lightbox-img').src = src;
+      document.getElementById('lightbox-modal').classList.remove('hidden');
+    }
+
+    /* ---------- 12-MONTH HISTORY ---------- */
+    function openHistoryModal(unitId) {
+      activeHistoryUnitId = unitId;
+      const unit = state.units.find(u => u.id === unitId);
+      if (!unit) return;
+      document.getElementById('history-unit-title').textContent = unit.name;
+      renderHistoryModal();
+      document.getElementById('history-modal').classList.remove('hidden');
+    }
+
+    function renderHistoryModal() {
+      const unit = state.units.find(u => u.id === activeHistoryUnitId);
+      if (!unit) return;
+      const isAdmin = currentRole === 'admin';
+      const paid = unit.history.filter(h => h.status === 'paid').length;
+      const unpaid = unit.history.filter(h => h.status === 'unpaid').length;
+
+      document.getElementById('history-summary').innerHTML = `
+        <div class="bg-emerald-50 rounded-xl p-2"><div class="text-[10px] text-emerald-700">پرداخت شده</div><div class="text-sm font-black text-emerald-800">${paid}</div></div>
+        <div class="bg-rose-50 rounded-xl p-2"><div class="text-[10px] text-rose-700">بدهکار</div><div class="text-sm font-black text-rose-800">${unpaid}</div></div>
+        <div class="bg-slate-100 rounded-xl p-2"><div class="text-[10px] text-slate-600">مجموع بدهی</div><div class="text-[11px] font-black text-slate-800 mt-1">${formatMoney(unpaid * state.monthlyCharge)}</div></div>
+      `;
+
+      document.getElementById('history-months-list').innerHTML = unit.history.map((h, idx) => {
+        const badge = h.status === 'paid'
+          ? `<span class="whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">پرداخت شده</span>`
+          : h.status === 'pending'
+          ? `<span class="whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700">در انتظار تأیید</span>`
+          : `<span class="whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">بدهکار</span>`;
+
+        return `
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-slate-800">${h.month}</span>
+              ${h.receipt ? `<img src="${h.receipt}" onclick="openLightbox('${h.receipt}')" class="w-8 h-8 rounded object-cover border cursor-pointer"/>` : ''}
+            </div>
+            <div class="flex items-center gap-2">
+              ${badge}
+              ${isAdmin ? `<button onclick="toggleMonthStatus(${idx})" class="text-[10px] font-bold text-teal-600 bg-teal-50 px-2 py-1 rounded-lg">تغییر</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleMonthStatus(idx) {
+      const unit = state.units.find(u => u.id === activeHistoryUnitId);
+      if (!unit) return;
+      unit.history[idx].status = unit.history[idx].status === 'paid' ? 'unpaid' : 'paid';
+      saveState();
+      renderHistoryModal();
+      renderAll();
+    }
+
+    function copyDebtReminder() {
+      const unit = state.units.find(u => u.id === activeHistoryUnitId);
+      if (!unit) return;
+      const unpaidMonths = unit.history.filter(h => h.status === 'unpaid').map(h => h.month);
+      if (!unpaidMonths.length) {
+        showToast('این واحد هیچ بدهی معوقی ندارد!');
+        return;
+      }
+      const text = `همسایه گرامی ${unit.name}، طبق تاریخچه صندوق ساختمان، شارژ ماه‌های ${unpaidMonths.join('، ')} تسویه نشده است. جمع بدهی: ${formatMoney(unpaidMonths.length * state.monthlyCharge)} تومان.`;
+      navigator.clipboard?.writeText(text);
+      showToast('متن یادآوری معوقات کپی شد');
+    }
+
+    /* ---------- RECEIPT UPLOAD & REVIEW ---------- */
+    function openReceiptUploadModal(unitId) {
+      activeReceiptUnitId = unitId;
+      const unit = state.units.find(u => u.id === unitId);
+      if (!unit) return;
+      document.getElementById('receipt-upload-unit-label').textContent = `ارسال فیش برای: ${unit.name}`;
+      clearReceiptImage();
+      document.getElementById('receipt-upload-modal').classList.remove('hidden');
+    }
+
+    function handleReceiptImageSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      compressImage(file, dataUrl => {
+        tempReceiptImg = dataUrl;
+        document.getElementById('receipt-preview-img').src = dataUrl;
+        document.getElementById('receipt-preview-wrap').classList.remove('hidden');
+      });
+    }
+
+    function clearReceiptImage() {
+      tempReceiptImg = null;
+      document.getElementById('receipt-file-input').value = '';
+      document.getElementById('receipt-preview-wrap').classList.add('hidden');
+    }
+
+    function submitReceipt() {
+      if (!tempReceiptImg) { showToast('لطفاً ابتدا عکس فیش را انتخاب کنید'); return; }
+      const unit = state.units.find(u => u.id === activeReceiptUnitId);
+      if (!unit) return;
+      const targetMonth = unit.history.find(h => h.status === 'unpaid');
+      if (targetMonth) {
+        targetMonth.status = 'pending';
+        targetMonth.receipt = tempReceiptImg;
+      }
+      saveState();
+      closeModal('receipt-upload-modal');
+      renderAll();
+      showToast('فیش با موفقیت برای مدیر ارسال شد');
+    }
+
+    function openPendingReceiptsModal() {
+      const items = [];
+      state.units.forEach(u => {
+        u.history.forEach((h, idx) => {
+          if (h.status === 'pending') items.push({ unit: u, h, idx });
+        });
+      });
+      const el = document.getElementById('pending-receipts-list');
+      if (!items.length) {
+        el.innerHTML = `<p class="text-center text-xs text-slate-400 py-8">فیشی در انتظار تأیید نیست.</p>`;
+      } else {
+        el.innerHTML = items.map(it => `
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+            <div class="flex justify-between text-xs font-bold">
+              <span>${it.unit.name}</span>
+              <span class="text-amber-700">${it.h.month}</span>
+            </div>
+            ${it.h.receipt ? `<img src="${it.h.receipt}" onclick="openLightbox('${it.h.receipt}')" class="w-full max-h-40 object-contain rounded-xl border bg-white cursor-pointer"/>` : ''}
+            <div class="flex gap-2">
+              <button onclick="approveReceipt(${it.unit.id}, ${it.idx})" class="flex-1 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">تأیید و تسویه</button>
+              <button onclick="rejectReceipt(${it.unit.id}, ${it.idx})" class="flex-1 py-2 rounded-xl bg-rose-100 text-rose-700 text-xs font-bold">رد فیش</button>
+            </div>
+          </div>
+        `).join('');
+      }
+      document.getElementById('pending-receipts-modal').classList.remove('hidden');
+    }
+
+    function approveReceipt(unitId, idx) {
+      const u = state.units.find(x => x.id === unitId);
+      if (u) u.history[idx].status = 'paid';
+      saveState(); openPendingReceiptsModal(); renderAll();
+      showToast('فیش تأیید و به صندوق اضافه شد');
+    }
+
+    function rejectReceipt(unitId, idx) {
+      const u = state.units.find(x => x.id === unitId);
+      if (u) { u.history[idx].status = 'unpaid'; u.history[idx].receipt = null; }
+      saveState(); openPendingReceiptsModal(); renderAll();
+      showToast('فیش رد شد');
+    }
+
+    /* ---------- ANNOUNCEMENTS FULLSCREEN CHAT ---------- */
+    function openAnnouncementsModal() {
+      editingAnnId = null;
+      document.getElementById('ann-submit-btn').textContent = 'ارسال';
+      renderAnnouncements();
+      document.getElementById('announcements-modal').classList.remove('hidden');
+      setTimeout(() => {
+        const box = document.getElementById('announcements-list');
+        box.scrollTop = box.scrollHeight;
+      }, 60);
+    }
+
+    function closeAnnouncementsModal() {
+      document.getElementById('announcements-modal').classList.add('hidden');
+      clearAnnImage();
+    }
+
+    function handleAnnImageSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      compressImage(file, url => {
+        tempAnnImg = url;
+        document.getElementById('ann-preview-img').src = url;
+        document.getElementById('ann-preview-wrap').classList.remove('hidden');
+      });
+    }
+
+    function clearAnnImage() {
+      tempAnnImg = null;
+      document.getElementById('ann-image-input').value = '';
+      document.getElementById('ann-preview-wrap').classList.add('hidden');
+    }
+
+    function renderAnnouncements() {
+      const isAdmin = currentRole === 'admin';
+      const el = document.getElementById('announcements-list');
+      el.innerHTML = state.announcements.map(a => {
+        const canEdit = isAdmin || a.senderRole === 'resident';
+        return `
+          <div class="bg-white border border-slate-200 rounded-2xl p-3 space-y-2 shadow-xs">
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="font-bold ${a.senderRole === 'admin' ? 'text-teal-700' : 'text-amber-700'}">${a.senderName}</span>
+              <div class="flex items-center gap-2">
+                <span class="text-slate-400">${a.time}</span>
+                ${canEdit ? `
+                  <button onclick="startEditAnnouncement(${a.id})" class="text-sky-600 font-bold">ویرایش</button>
+                  <button onclick="deleteAnnouncement(${a.id})" class="text-rose-600 font-bold">حذف</button>
+                ` : ''}
+              </div>
+            </div>
+            ${a.text ? `<p class="text-xs text-slate-800 leading-5">${a.text}</p>` : ''}
+            ${a.image ? `<img src="${a.image}" onclick="openLightbox('${a.image}')" class="w-full max-h-56 object-cover rounded-xl border cursor-pointer"/>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function submitAnnouncement() {
+      const text = document.getElementById('ann-text-input').value.trim();
+      if (!text && !tempAnnImg) return;
+
+      if (editingAnnId) {
+        const item = state.announcements.find(x => x.id === editingAnnId);
+        if (item) {
+          item.text = text;
+          if (tempAnnImg) item.image = tempAnnImg;
+        }
+        editingAnnId = null;
+        document.getElementById('ann-submit-btn').textContent = 'ارسال';
+        showToast('پیام ویرایش شد');
+      } else {
+        state.announcements.push({
+          id: Date.now(),
+          senderRole: currentRole,
+          senderName: currentRole === 'admin' ? 'مدیر ساختمان' : `ساکن واحد ${currentResidentUnitId}`,
+          text,
+          image: tempAnnImg,
+          time: 'همین الان'
+        });
+      }
+
+      document.getElementById('ann-text-input').value = '';
+      clearAnnImage();
+      saveState();
+      renderAnnouncements();
+      const box = document.getElementById('announcements-list');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function startEditAnnouncement(id) {
+      const item = state.announcements.find(x => x.id === id);
+      if (!item) return;
+      editingAnnId = id;
+      document.getElementById('ann-text-input').value = item.text || '';
+      document.getElementById('ann-submit-btn').textContent = 'ذخیره';
+      document.getElementById('ann-text-input').focus();
+    }
+
+    function deleteAnnouncement(id) {
+      state.announcements = state.announcements.filter(x => x.id !== id);
+      saveState();
+      renderAnnouncements();
+      showToast('پیام حذف شد');
+    }
+
+    /* ---------- PRIVATE CHAT (WITH READ RECEIPT FOR ADMIN) ---------- */
+    function openPrivateChat(unitId) {
+      activeChatUnitId = unitId;
+      const unit = state.units.find(u => u.id === unitId);
+      if (!unit) return;
+
+      if (currentRole === 'admin' && unit.privateMessages) {
+        let changed = false;
+        unit.privateMessages.forEach(m => {
+          if (m.sender !== 'admin' && !m.readByAdmin) {
+            m.readByAdmin = true;
+            changed = true;
+          }
+        });
+        if (changed) { saveState(); renderAll(); }
+      }
+
+      document.getElementById('private-chat-subtitle').textContent = `${unit.name} • مخفی از سایر واحدها`;
+      renderPrivateChat();
+      document.getElementById('private-chat-modal').classList.remove('hidden');
+      setTimeout(() => {
+        const box = document.getElementById('private-chat-messages');
+        box.scrollTop = box.scrollHeight;
+      }, 60);
+    }
+
+    function closePrivateChat() {
+      document.getElementById('private-chat-modal').classList.add('hidden');
+      clearChatImage();
+      renderAll();
+    }
+
+    function handleChatImageSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      compressImage(file, url => {
+        tempChatImg = url;
+        document.getElementById('chat-preview-img').src = url;
+        document.getElementById('chat-preview-wrap').classList.remove('hidden');
+      });
+    }
+
+    function clearChatImage() {
+      tempChatImg = null;
+      document.getElementById('chat-image-input').value = '';
+      document.getElementById('chat-preview-wrap').classList.add('hidden');
+    }
+
+    function renderPrivateChat() {
+      const unit = state.units.find(u => u.id === activeChatUnitId);
+      if (!unit) return;
+      const msgs = unit.privateMessages || [];
+      const el = document.getElementById('private-chat-messages');
+      if (!msgs.length) {
+        el.innerHTML = `<p class="text-center text-xs text-slate-400 py-10">هنوز پیامی ردوبدل نشده است.</p>`;
+        return;
+      }
+      el.innerHTML = msgs.map(m => {
+        const isMine = m.sender === currentRole;
+        return `
+          <div class="flex ${isMine ? 'justify-start' : 'justify-end'}">
+            <div class="max-w-[82%] rounded-2xl p-2.5 text-xs space-y-1.5 ${isMine ? 'bg-teal-600 text-white' : 'bg-white border border-slate-200 text-slate-800'}">
+              <div class="text-[10px] opacity-80 flex justify-between gap-3">
+                <span>${m.sender === 'admin' ? 'مدیر ساختمان' : 'ساکن واحد'}</span>
+                <span>${m.time}</span>
+              </div>
+              ${m.text ? `<p class="leading-5">${m.text}</p>` : ''}
+              ${m.image ? `<img src="${m.image}" onclick="openLightbox('${m.image}')" class="rounded-xl max-h-48 object-cover cursor-pointer"/>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function sendPrivateMessage() {
+      const input = document.getElementById('chat-text-input');
+      const text = input.value.trim();
+      if (!text && !tempChatImg) return;
+      const unit = state.units.find(u => u.id === activeChatUnitId);
+      if (!unit) return;
+      if (!unit.privateMessages) unit.privateMessages = [];
+
+      unit.privateMessages.push({
+        id: Date.now(),
+        sender: currentRole,
+        text,
+        image: tempChatImg,
+        time: 'همین الان',
+        readByAdmin: currentRole === 'admin'
+      });
+
+      input.value = '';
+      clearChatImage();
+      saveState();
+      renderPrivateChat();
+      renderAll();
+      const box = document.getElementById('private-chat-messages');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    /* ---------- EXPENSES, UNITS, SETTINGS ---------- */
+    function openExpenseModal() { document.getElementById('expense-modal').classList.remove('hidden'); }
+    function submitExpense() {
+      const title = document.getElementById('exp-title').value.trim();
+      const amount = Number(document.getElementById('exp-amount').value);
+      if (!title || !amount) { showToast('عنوان و مبلغ را وارد کنید'); return; }
+      state.expenses.unshift({ id: Date.now(), title, amount, date: 'امروز' });
+      document.getElementById('exp-title').value = '';
+      document.getElementById('exp-amount').value = '';
+      saveState(); closeModal('expense-modal'); renderAll();
+      showToast('هزینه ثبت شد');
+    }
+
+    function deleteExpense(id) {
+      state.expenses = state.expenses.filter(e => e.id !== id);
+      saveState(); renderAll();
+      showToast('هزینه حذف شد');
+    }
+
+    function openAddUnitModal() { document.getElementById('add-unit-modal').classList.remove('hidden'); }
+    function submitNewUnit() {
+      const name = document.getElementById('new-unit-name').value.trim();
+      if (!name) return;
+      const nextNum = state.units.length + 1;
+      state.units.push({
+        id: Date.now(),
+        number: nextNum,
+        name,
+        history: MONTHS.map(m => ({ month: m, status: 'unpaid', receipt: null })),
+        privateMessages: []
+      });
+      document.getElementById('new-unit-name').value = '';
+      saveState(); closeModal('add-unit-modal'); renderAll();
+      showToast('واحد جدید اضافه شد');
+    }
+
+    function saveBuildingSettings() {
+      const n = document.getElementById('setting-building-name').value.trim();
+      const c = Number(document.getElementById('setting-monthly-charge').value);
+      if (n) state.buildingName = n;
+      if (c > 0) state.monthlyCharge = c;
+      saveState(); renderAll();
+      showToast('تنظیمات ذخیره شد');
+    }
+
+    function saveRotationPeriod() {
+      state.rotationPeriod = document.getElementById('setting-rotation-period').value;
+      saveState(); showToast('دوره چرخش به‌روز شد');
+    }
+
+    function openTransferConfirmModal() {
+      const newId = Number(document.getElementById('transfer-unit-select').value);
+      const u = state.units.find(x => x.id === newId);
+      if (!u) return;
+      document.getElementById('transfer-confirm-text').textContent = `با تأیید شما، مدیریت ساختمان همراه با تمام تاریخچه ۱۲ ماهه و موجودی صندوق به «${u.name}» منتقل می‌شود و نقش شما به «ساکن» تغییر خواهد کرد.`;
+      document.getElementById('transfer-confirm-modal').classList.remove('hidden');
+    }
+
+    function confirmAdminTransfer() {
+      const newId = Number(document.getElementById('transfer-unit-select').value);
+      const u = state.units.find(x => x.id === newId);
+      if (!u) return;
+      state.currentAdminUnitId = newId;
+      state.adminHistory.unshift({ unitName: u.name, period: 'دوره جدید' });
+      currentRole = 'resident';
+      saveState();
+      closeModal('transfer-confirm-modal');
+      renderAll();
+      showToast(`مدیریت به ${u.name} منتقل شد`);
+    }
+
+    function changeDemoResidentUnit(val) {
+      currentResidentUnitId = Number(val);
+      renderAll();
+      showToast('واحد فعال در حالت ساکن تغییر کرد');
+    }
+
+    function copyInviteLink() {
+      navigator.clipboard?.writeText('https://korpro.ir/?building=yas-101');
+      showToast('لینک دعوت ساختمان کپی شد');
+    }
+
+    /* ---------- KEYBOARD VISUAL VIEWPORT SYNC ---------- */
+    try {
+      if (window.visualViewport) {
+        const sync = () => {
+          const h = window.visualViewport.height;
+          ['announcements-modal', 'private-chat-modal'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el && !el.classList.contains('hidden')) {
+              el.style.height = h + 'px';
+            }
+          });
+        };
+        window.visualViewport.addEventListener('resize', sync);
+        window.visualViewport.addEventListener('scroll', sync);
+      }
+    } catch (e) {}
+
+    loadState();
+    renderAll();
+  </script>
+</body>
+</html>
